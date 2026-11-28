@@ -40,6 +40,10 @@ jobs:
         run: npx quartz build
         working-directory: site
 
+      - name: Inject mobile menu fallback (ES5, for WeChat in-app browser)
+        run: node scripts/mobile-menu-fallback.mjs public
+        working-directory: site
+
       - name: Upload pages artifact
         uses: actions/upload-pages-artifact@v3
         with:

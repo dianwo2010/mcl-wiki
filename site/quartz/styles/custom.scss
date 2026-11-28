@@ -535,3 +535,10 @@ footer {
 }
 
 .page article .disclaimer strong { color: var(--secondary); }
+
+/* 移动端：即使 JS 未执行（微信内置浏览器等老内核）也显示汉堡菜单按钮 */
+@media all and (max-width: 800px) {
+  .explorer .mobile-explorer.hide-until-loaded {
+    display: flex;
+  }
+}

@@ -1,6 +1,6 @@
 # yaml-language-server: $schema=./quartz/plugins/quartz-plugins.schema.json
 configuration:
-  pageTitle: 套淋知识库
+  pageTitle: 套淋（淋巴瘤）知识库
   pageTitleSuffix: ""
   enableSPA: false
   enablePopovers: false

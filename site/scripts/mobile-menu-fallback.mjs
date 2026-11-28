@@ -160,8 +160,12 @@ const fallback = `<!-- mobile-menu-fallback (ES5) -->
       }
     }
   }
-  // 延迟执行：现代浏览器里插件脚本会先完成初始化，此处自动跳过
-  setTimeout(fix, 400)
+  // 延迟多次检测：正常浏览器里插件脚本会先完成初始化（此时 hide-until-loaded
+  // 已被移除，自动跳过）；老内核脚本失效则由兜底接管。多次重试防时序问题。
+  var delays = [400, 1000, 2000, 4000]
+  for (var d = 0; d < delays.length; d++) {
+    (function (t) { setTimeout(fix, t) })(delays[d])
+  }
   window.addEventListener('load', function () { setTimeout(fix, 400) })
 })()
 </script>

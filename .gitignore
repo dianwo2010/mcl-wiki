@@ -1,0 +1,10 @@
+# Obsidian 工作区缓存（个人状态，不需要同步）
+.obsidian/workspace.json
+.obsidian/workspace-mobile.json
+.obsidian/cache/
+.obsidian/plugins/
+
+# 系统文件
+Thumbs.db
+Desktop.ini
+.DS_Store

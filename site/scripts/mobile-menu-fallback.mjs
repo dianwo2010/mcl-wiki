@@ -1,32 +1,64 @@
-// 构建后处理：向所有 HTML 注入移动端菜单兜底脚本（纯 ES5）。
-// 背景：explorer 插件的内联脚本使用了 ?? / ?. 等新语法，微信内置浏览器等
-// 老内核解析失败导致整段脚本不执行：目录树（fetchData + contentIndex.json
-// 动态渲染）不会生成，菜单抽屉打开是空白。
-// 本脚本注入的兜底代码在检测到插件脚本失效时：
-//   1. 移除 hide-until-loaded，让汉堡按钮显示；
-//   2. 接管按钮点击，开关抽屉；
-//   3. 自己拉取 static/contentIndex.json 并渲染一棵简化目录树。
+// 构建后处理：向所有 HTML 注入移动端菜单兜底脚本（纯 ES5 + 内联样式）。
+// 背景：explorer 插件的内联脚本与 CSS 都依赖新特性（?? / ?. 语法需 Chrome 80+，
+// @layer / :has() 需 Chrome 99/105+），微信内置浏览器等老内核下脚本不执行、
+// 样式整块失效，汉堡菜单打开后是空白。
+// 兜底策略（完全独立，不依赖插件任何 DOM 结构与 CSS）：
+//   1. 检测插件失效（hide-until-loaded 未移除）后接管汉堡按钮；
+//   2. 点击按钮弹出自行创建的全屏目录层（内联样式，任何内核都能渲染）；
+//   3. 目录数据来自页面 fetchData 或 XHR 拉取 static/contentIndex.json；
+//   4. 目录层顶部带版本标记（v4），便于从用户截图确认脚本是否生效。
 import fs from "node:fs"
 import path from "node:path"
 
 const publicDir = path.resolve(process.argv[2] || "public")
+const VERSION = "v4"
 
-const fallback = `<!-- mobile-menu-fallback (ES5) -->
+const fallback = `<!-- mobile-menu-fallback ${VERSION} (ES5) -->
 <script>
 (function () {
+  var MMF_VERSION = '${VERSION}'
   function hasClass(el, c) { return (' ' + (el.className || '') + ' ').indexOf(' ' + c + ' ') > -1 }
-  function addClass(el, c) { if (!hasClass(el, c)) el.className = (el.className || '') + ' ' + c }
   function removeClass(el, c) { el.className = (' ' + (el.className || '') + ' ').replace(' ' + c + ' ', ' ').replace(/^\\s+|\\s+$/g, '') }
   function findUp(el, cls) {
     while (el && el !== document) { if (hasClass(el, cls)) return el; el = el.parentNode }
     return null
   }
 
-  /* ---------- 目录树构建 ---------- */
+  /* ---------- 数据加载 ---------- */
+  var treeData = null
+  var treePending = false
+
+  function onData(d) {
+    treeData = d && d.content ? d.content : d
+    // 若目录层已打开且尚未填充，立即填充
+    var host = document.getElementById('mmf-tree-host')
+    if (host && treeData) fillTree(host)
+  }
+
+  function loadData() {
+    if (treeData || treePending) return
+    treePending = true
+    try {
+      if (typeof fetchData === 'object' && fetchData && typeof fetchData.then === 'function') {
+        fetchData.then(onData, function () {})
+        return
+      }
+    } catch (e) {}
+    var base = document.body.getAttribute('data-basepath') || ''
+    var xhr = new XMLHttpRequest()
+    xhr.open('GET', base + '/static/contentIndex.json', true)
+    xhr.onreadystatechange = function () {
+      if (xhr.readyState === 4 && xhr.status >= 200 && xhr.status < 300) {
+        try { onData(JSON.parse(xhr.responseText)) } catch (e) {}
+      }
+    }
+    xhr.send(null)
+  }
+
+  /* ---------- 目录树构建（ES5 + 内联样式） ---------- */
   function esc(s) {
     return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;')
   }
-
   function newNode() { return { folders: {}, files: [], indexHref: null, indexTitle: null } }
 
   function buildModel(entries) {
@@ -53,7 +85,12 @@ const fallback = `<!-- mobile-menu-fallback (ES5) -->
     return root
   }
 
-  /* 递归生成整棵树的 HTML（一次性插入，避免渐进式渲染的遍历问题） */
+  var FOLDER_LINK = 'display:block;padding:10px 8px;font-size:16px;font-weight:600;color:#1f4e79;text-decoration:none;'
+  var FILE_LINK = 'display:block;padding:9px 8px;font-size:15px;color:#333;text-decoration:none;border-bottom:1px solid #eee;'
+  var TOGGLE = 'padding:6px 14px;font-size:15px;color:#888;cursor:pointer;user-select:none;-webkit-user-select:none;'
+  var CHILDREN = 'display:none;padding-left:14px;border-left:2px solid #ddd;margin-left:8px;'
+  var HOME = 'display:block;padding:10px 8px;font-size:16px;font-weight:600;color:#1f4e79;text-decoration:none;border-bottom:2px solid #1f4e79;margin-bottom:4px;'
+
   function htmlFor(node, basePath) {
     var out = ''
     var names = []
@@ -62,27 +99,33 @@ const fallback = `<!-- mobile-menu-fallback (ES5) -->
     for (var i = 0; i < names.length; i++) {
       var name = names[i], f = node.folders[name]
       var label = f.indexTitle && f.indexTitle !== 'index' ? f.indexTitle : name
-      out += '<div class="mmf-folder"><div class="mmf-folder-head">'
-      if (f.indexHref) out += '<a href="' + esc(basePath + '/' + f.indexHref) + '">' + esc(label) + '</a>'
-      else out += '<span class="mmf-folder-name">' + esc(label) + '</span>'
-      out += '<span class="mmf-toggle">\\u25B8</span></div>'
-      out += '<div class="mmf-children" style="display:none">' + htmlFor(f, basePath) + '</div></div>'
+      out += '<div class="mmf-folder"><div style="display:flex;align-items:center;justify-content:space-between">'
+      if (f.indexHref) out += '<a style="' + FOLDER_LINK + '" href="' + esc(basePath + '/' + f.indexHref) + '">' + esc(label) + '</a>'
+      else out += '<span style="' + FOLDER_LINK + '">' + esc(label) + '</span>'
+      out += '<span class="mmf-toggle" style="' + TOGGLE + '">\\u25B8</span></div>'
+      out += '<div class="mmf-children" style="' + CHILDREN + '">' + htmlFor(f, basePath) + '</div></div>'
     }
     for (var j = 0; j < node.files.length; j++) {
-      out += '<div class="mmf-file"><a href="' + esc(basePath + '/' + node.files[j][0]) + '">' + esc(node.files[j][1]) + '</a></div>'
+      out += '<div class="mmf-file"><a style="' + FILE_LINK + '" href="' + esc(basePath + '/' + node.files[j][0]) + '">' + esc(node.files[j][1]) + '</a></div>'
     }
     return out
   }
 
-  function bindTree(container) {
-    var folders = container.getElementsByClassName('mmf-folder')
-    var snapshot = []
-    for (var i = 0; i < folders.length; i++) snapshot.push(folders[i])
-    for (var m = 0; m < snapshot.length; m++) {
+  function fillTree(host) {
+    if (host.childNodes.length) return
+    var basePath = document.body.getAttribute('data-basepath') || ''
+    if (!treeData) return
+    host.insertAdjacentHTML('beforeend',
+      '<div><a style="' + HOME + '" href="' + esc(basePath + '/') + '">\\u9996\\u9875</a></div>' +
+      htmlFor(buildModel(treeData), basePath))
+    // 绑定折叠
+    var folders = host.getElementsByClassName('mmf-folder')
+    var snap = []
+    for (var i = 0; i < folders.length; i++) snap.push(folders[i])
+    for (var m = 0; m < snap.length; m++) {
       (function (wrap) {
         var head = wrap.firstChild
-        if (!head) return
-        var tg = head.lastChild
+        var tg = head && head.lastChild
         var ch = wrap.lastChild
         if (!tg || !ch || !tg.className || tg.className.indexOf('mmf-toggle') === -1) return
         tg.onclick = function () {
@@ -90,49 +133,38 @@ const fallback = `<!-- mobile-menu-fallback (ES5) -->
           ch.style.display = open ? 'none' : 'block'
           this.innerHTML = open ? '\\u25B8' : '\\u25BE'
         }
-      })(snapshot[m])
+      })(snap[m])
     }
   }
 
-  function buildMenu(ex, data) {
-    var ul = ex.getElementsByTagName('ul')
-    if (!ul.length) return
-    ul = ul[0]
-    // 插件已渲染过就不再接管目录
-    if (ul.getElementsByTagName('li').length > 1 || ul.getElementsByTagName('a').length > 0) return
-    var basePath = document.body.getAttribute('data-basepath') || ''
-    var entries = data && data.content ? data.content : data
-    if (!entries) return
-    var model = buildModel(entries)
-    var root = document.createElement('div')
-    root.className = 'mmf-tree'
-    ul.appendChild(root)
-    root.insertAdjacentHTML('beforeend',
-      '<div class="mmf-file mmf-home"><a href="' + esc(basePath + '/') + '">\\u9996\\u9875</a></div>' +
-      htmlFor(model, basePath))
-    bindTree(root)
+  /* ---------- 独立全屏目录层 ---------- */
+  function openMenu() {
+    if (document.getElementById('mmf-overlay')) return
+    var ov = document.createElement('div')
+    ov.id = 'mmf-overlay'
+    ov.style.cssText = 'position:fixed;top:0;left:0;right:0;bottom:0;background:#fff;z-index:99999;overflow-y:auto;padding:52px 16px 24px 16px;'
+    var bar = document.createElement('div')
+    bar.style.cssText = 'position:fixed;top:0;left:0;right:0;height:44px;background:#fff;border-bottom:1px solid #e5e5e5;z-index:100000;'
+    bar.innerHTML = '<span style="position:absolute;left:16px;top:11px;font-size:15px;color:#666">\\u76EE\\u5F55 \\u00B7 \\u517C\\u5BB9\\u6A21\\u5F0F ' + MMF_VERSION + '</span>'
+    var close = document.createElement('span')
+    close.style.cssText = 'position:absolute;right:6px;top:6px;padding:6px 14px;font-size:24px;color:#444;cursor:pointer;'
+    close.innerHTML = '\\u00D7'
+    close.onclick = closeMenu
+    bar.appendChild(close)
+    var host = document.createElement('div')
+    host.id = 'mmf-tree-host'
+    ov.appendChild(bar)
+    ov.appendChild(host)
+    document.body.appendChild(ov)
+    document.body.style.overflow = 'hidden'
+    fillTree(host)
+    loadData()
   }
 
-  function loadData(ex) {
-    var done = false
-    function onData(d) { if (!done) { done = true; buildMenu(ex, d) } }
-    // 优先复用页面已有的 fetchData（Quartz 注入的 Promise）
-    try {
-      if (typeof fetchData === 'object' && fetchData && typeof fetchData.then === 'function') {
-        fetchData.then(onData, function () {})
-        return
-      }
-    } catch (e) {}
-    // 老内核兜底：XMLHttpRequest 直接拉
-    var base = document.body.getAttribute('data-basepath') || '.'
-    var xhr = new XMLHttpRequest()
-    xhr.open('GET', base + '/static/contentIndex.json', true)
-    xhr.onreadystatechange = function () {
-      if (xhr.readyState === 4 && xhr.status >= 200 && xhr.status < 300) {
-        try { onData(JSON.parse(xhr.responseText)) } catch (e) {}
-      }
-    }
-    xhr.send(null)
+  function closeMenu() {
+    var ov = document.getElementById('mmf-overlay')
+    if (ov) ov.parentNode.removeChild(ov)
+    document.body.style.overflow = ''
   }
 
   /* ---------- 汉堡按钮接管 ---------- */
@@ -143,48 +175,19 @@ const fallback = `<!-- mobile-menu-fallback (ES5) -->
       // 插件脚本正常时 hide-until-loaded 已被移除，此处不再接管
       if (!hasClass(b, 'hide-until-loaded')) continue
       removeClass(b, 'hide-until-loaded')
-      var ex = findUp(b, 'explorer')
-      if (!ex) continue
-      addClass(ex, 'collapsed')
-      loadData(ex)
-      b.onclick = function () {
-        var ex = findUp(this, 'explorer')
-        if (!ex) return
-        if (hasClass(ex, 'collapsed')) {
-          removeClass(ex, 'collapsed')
-          ex.setAttribute('aria-expanded', 'true')
-        } else {
-          addClass(ex, 'collapsed')
-          ex.setAttribute('aria-expanded', 'false')
-        }
-      }
+      loadData()
+      b.onclick = function () { openMenu() }
     }
   }
-  // 延迟多次检测：正常浏览器里插件脚本会先完成初始化（此时 hide-until-loaded
-  // 已被移除，自动跳过）；老内核脚本失效则由兜底接管。多次重试防时序问题。
+  // 延迟多次检测：正常浏览器里插件脚本会先完成初始化（自动跳过），
+  // 老内核脚本失效则由兜底接管；多次重试防时序问题。
   var delays = [400, 1000, 2000, 4000]
   for (var d = 0; d < delays.length; d++) {
     (function (t) { setTimeout(fix, t) })(delays[d])
   }
   window.addEventListener('load', function () { setTimeout(fix, 400) })
 })()
-</script>
-<style>
-/* mobile-menu-fallback: 兜底目录树样式（仅在插件失效时由脚本渲染的内容使用） */
-.mmf-tree { padding: 0.2rem 0; }
-.mmf-tree a, .mmf-folder-name {
-  display: block; padding: 0.45rem 0.5rem; line-height: 1.4;
-  color: var(--dark, #2e2e2e); text-decoration: none; font-size: 0.95rem;
-}
-.mmf-tree a { opacity: 0.85; }
-.mmf-tree a:active, .mmf-tree a:hover { opacity: 1; color: var(--tertiary, #1a6ea0); }
-.mmf-folder-head { display: flex; align-items: center; justify-content: space-between; }
-.mmf-folder-head > a { flex: 1; font-weight: 600; color: var(--secondary, #4b4b4b); }
-.mmf-folder-name { flex: 1; font-weight: 600; color: var(--secondary, #4b4b4b); }
-.mmf-toggle { padding: 0.45rem 0.7rem; cursor: pointer; color: var(--darkgray, #666); user-select: none; }
-.mmf-children { padding-left: 0.9rem; border-left: 1px solid var(--lightgray, #ddd); margin-left: 0.6rem; }
-.mmf-home { border-bottom: 1px solid var(--lightgray, #ddd); margin-bottom: 0.4rem; padding-bottom: 0.2rem; }
-</style>`
+</script>`
 
 let count = 0
 function walk(dir) {
@@ -207,4 +210,4 @@ if (!fs.existsSync(publicDir)) {
   process.exit(1)
 }
 walk(publicDir)
-console.log(`[mobile-menu-fallback] 已注入 ${count} 个 HTML 文件`)
+console.log(`[mobile-menu-fallback ${VERSION}] 已注入 ${count} 个 HTML 文件`)

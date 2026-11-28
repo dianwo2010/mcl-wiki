@@ -8,3 +8,7 @@
 Thumbs.db
 Desktop.ini
 .DS_Store
+
+# Quartz 站点（site/）：依赖与构建产物不进库，content 由 CI 从根目录笔记生成
+site/node_modules/
+site/public/

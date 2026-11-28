@@ -1,22 +1,33 @@
-// 构建后处理：向所有 HTML 注入移动端菜单兜底脚本（纯 ES5 + 内联样式）。
-// 背景：explorer 插件的内联脚本与 CSS 都依赖新特性（?? / ?. 语法需 Chrome 80+，
-// @layer / :has() 需 Chrome 99/105+），微信内置浏览器等老内核下脚本不执行、
-// 样式整块失效，汉堡菜单打开后是空白。
-// 兜底策略（完全独立，不依赖插件任何 DOM 结构与 CSS）：
-//   1. 检测插件失效（hide-until-loaded 未移除）后接管汉堡按钮；
-//   2. 点击按钮弹出自行创建的全屏目录层（内联样式，任何内核都能渲染）；
-//   3. 目录数据来自页面 fetchData 或 XHR 拉取 static/contentIndex.json；
-//   4. 目录层顶部带版本标记（v4），便于从用户截图确认脚本是否生效。
+// 构建后处理（两项修复）：
+// 1. 给静态 HTML 的 explorer 容器默认加 collapsed 类。
+//    根因：移动端 CSS 中 .explorer-content 是全屏白色悬浮层，靠 JS 添加
+//    .collapsed 才隐藏；旧内核（微信内置浏览器等）JS 失效时该层直接可见，
+//    盖住整个页面 → 白屏（只剩汉堡按钮浮在 z-index:101 顶层）。
+//    默认折叠后 JS 正常的浏览器不受影响（插件会自行管理该类）。
+// 2. 注入移动端菜单兜底脚本（纯 ES5 + 内联样式）。
+//    检测插件失效（hide-until-loaded 未移除）后接管汉堡按钮，
+//    弹出自行创建的全屏目录层，目录数据来自 fetchData 或
+//    XHR 拉取 static/contentIndex.json。
 import fs from "node:fs"
 import path from "node:path"
 
 const publicDir = path.resolve(process.argv[2] || "public")
-const VERSION = "v4"
+const VERSION = "v5"
 
 const fallback = `<!-- mobile-menu-fallback ${VERSION} (ES5) -->
 <script>
 (function () {
   var MMF_VERSION = '${VERSION}'
+  /* 桌面端恢复目录树展开：静态 HTML 默认折叠是为了在 JS 失效的移动内核下
+     遮住全屏白层；桌面宽度（>800px）下本脚本生效时移除折叠，还原展开体验 */
+  try {
+    if (window.innerWidth > 800) {
+      var __ex = document.getElementsByClassName('explorer')
+      for (var __i = 0; __i < __ex.length; __i++) {
+        __ex[__i].className = (' ' + __ex[__i].className + ' ').replace(' collapsed ', ' ').replace(/^\\s+|\\s+$/g, '')
+      }
+    }
+  } catch (e) {}
   function hasClass(el, c) { return (' ' + (el.className || '') + ' ').indexOf(' ' + c + ' ') > -1 }
   function removeClass(el, c) { el.className = (' ' + (el.className || '') + ' ').replace(' ' + c + ' ', ' ').replace(/^\\s+|\\s+$/g, '') }
   function findUp(el, cls) {
@@ -190,17 +201,28 @@ const fallback = `<!-- mobile-menu-fallback ${VERSION} (ES5) -->
 </script>`
 
 let count = 0
+let collapsedCount = 0
 function walk(dir) {
   for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
     const p = path.join(dir, entry.name)
     if (entry.isDirectory()) walk(p)
     else if (entry.name.endsWith(".html")) {
       let html = fs.readFileSync(p, "utf8")
-      if (html.includes("mobile-menu-fallback")) continue
-      if (!/<\/body>/i.test(html)) continue
-      html = html.replace(/<\/body>/i, fallback + "\n</body>")
-      fs.writeFileSync(p, html)
-      count++
+      // 修复 1：explorer 容器默认折叠，防止旧内核下全屏白层盖住页面（幂等）
+      const before = html
+      html = html.replace(
+        /class="explorer nav-files-container"/g,
+        'class="explorer nav-files-container collapsed"'
+      )
+      // 修复 2：注入兜底脚本
+      if (!html.includes("mobile-menu-fallback") && /<\/body>/i.test(html)) {
+        html = html.replace(/<\/body>/i, fallback + "\n</body>")
+        count++
+      }
+      if (html !== before) {
+        collapsedCount++
+        fs.writeFileSync(p, html)
+      }
     }
   }
 }
@@ -210,4 +232,4 @@ if (!fs.existsSync(publicDir)) {
   process.exit(1)
 }
 walk(publicDir)
-console.log(`[mobile-menu-fallback ${VERSION}] 已注入 ${count} 个 HTML 文件`)
+console.log(`[mobile-menu-fallback ${VERSION}] 已为 ${collapsedCount} 个 HTML 默认折叠 explorer，注入 ${count} 个兜底脚本`)

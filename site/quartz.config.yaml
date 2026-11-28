@@ -2,8 +2,8 @@
 configuration:
   pageTitle: 套淋知识库
   pageTitleSuffix: ""
-  enableSPA: true
-  enablePopovers: true
+  enableSPA: false
+  enablePopovers: false
   analytics: null
   locale: zh-CN
   baseUrl: dianwo2010.github.io/mcl-wiki

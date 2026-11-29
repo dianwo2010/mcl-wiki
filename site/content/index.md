@@ -40,18 +40,19 @@ date: 2026-11-27
 ## 按主题浏览
 
 <div class="portal-grid">
-<a href="./认识套淋/" class="internal portal-card"><span class="portal-card-tag">建立基础</span><span class="portal-card-title">认识套淋</span><span class="portal-card-desc">疾病概念、发病机制、分型与病程特点</span><span class="portal-card-meta">5 篇词条 →</span></a>
-<a href="./诊断与分型/" class="internal portal-card"><span class="portal-card-tag">诊断与评估</span><span class="portal-card-title">诊断与分型</span><span class="portal-card-desc">症状、病理、分子检测、分期、风险和疗效评估</span><span class="portal-card-meta">19 篇词条 →</span></a>
-<a href="./治疗认知/" class="internal portal-card"><span class="portal-card-tag">理解治疗</span><span class="portal-card-title">治疗认知</span><span class="portal-card-desc">治疗决策、治疗方式、复发难治与临床试验</span><span class="portal-card-meta">17 篇词条 →</span></a>
-<a href="./药物认知/" class="internal portal-card"><span class="portal-card-tag">了解药物</span><span class="portal-card-title">药物认知</span><span class="portal-card-desc">常见药物类别、作用概念与用药安全信息</span><span class="portal-card-meta">14 篇词条 →</span></a>
-<a href="./检查与报告/" class="internal portal-card"><span class="portal-card-tag">读懂报告</span><span class="portal-card-title">检查与报告</span><span class="portal-card-desc">血液、病理、基因和影像检查的基本解读</span><span class="portal-card-meta">15 篇词条 →</span></a>
-<a href="./生活与照护/" class="internal portal-card"><span class="portal-card-tag">日常支持</span><span class="portal-card-title">生活与照护</span><span class="portal-card-desc">感染预防、随访、心理、营养与生活安排</span><span class="portal-card-meta">27 篇词条 →</span></a>
+<a href="./认识套淋/" class="internal portal-card"><span class="portal-card-tag">建立基础</span><span class="portal-card-title">认识套淋</span><span class="portal-card-desc">疾病概念、发病机制、分型与病程特点</span><span class="portal-card-meta">35 篇词条 →</span></a>
+<a href="./诊断与分型/" class="internal portal-card"><span class="portal-card-tag">诊断与评估</span><span class="portal-card-title">诊断与分型</span><span class="portal-card-desc">症状、病理、分子检测、分期、风险和疗效评估</span><span class="portal-card-meta">40 篇词条 →</span></a>
+<a href="./治疗认知/" class="internal portal-card"><span class="portal-card-tag">理解治疗</span><span class="portal-card-title">治疗认知</span><span class="portal-card-desc">治疗决策、治疗方式、复发难治与临床试验</span><span class="portal-card-meta">46 篇词条 →</span></a>
+<a href="./药物认知/" class="internal portal-card"><span class="portal-card-tag">了解药物</span><span class="portal-card-title">药物认知</span><span class="portal-card-desc">常见药物类别、作用概念与用药安全信息</span><span class="portal-card-meta">32 篇词条 →</span></a>
+<a href="./指南与方案/" class="internal portal-card"><span class="portal-card-tag">查方案与指南</span><span class="portal-card-title">指南与方案</span><span class="portal-card-desc">国内外权威治疗指南，以及按一线、维持、复发难治分类整理的方案词条</span><span class="portal-card-meta">28 篇词条 →</span></a>
+<a href="./检查与报告/" class="internal portal-card"><span class="portal-card-tag">读懂报告</span><span class="portal-card-title">检查与报告</span><span class="portal-card-desc">血液、病理、基因和影像检查的基本解读</span><span class="portal-card-meta">57 篇词条 →</span></a>
+<a href="./生活与照护/" class="internal portal-card"><span class="portal-card-tag">日常支持</span><span class="portal-card-title">生活与照护</span><span class="portal-card-desc">感染预防、随访、心理、营养与生活安排</span><span class="portal-card-meta">52 篇词条 →</span></a>
 <a href="./常见问题/" class="internal portal-card"><span class="portal-card-tag">快速答疑</span><span class="portal-card-title">常见问题</span><span class="portal-card-desc">治疗、复发、遗传传染、疫苗与工作等问题</span><span class="portal-card-meta">9 篇词条 →</span></a>
-<a href="./术语与名词/" class="internal portal-card"><span class="portal-card-tag">查名词与资源</span><span class="portal-card-title">术语与名词</span><span class="portal-card-desc">专业名词、用药安全、就诊工具、费用与支持资源</span><span class="portal-card-meta">28 篇词条 →</span></a>
-<a href="./相关书籍/" class="internal portal-card"><span class="portal-card-tag">延伸阅读</span><span class="portal-card-title">相关书籍</span><span class="portal-card-desc">ima 书库「走向治愈」收录书籍：淋巴瘤、癌症、免疫、抗炎饮食等 50 余本书的介绍与在线阅读入口</span><span class="portal-card-meta">50 余本书目 →</span></a>
+<a href="./术语与名词/" class="internal portal-card"><span class="portal-card-tag">查名词与资源</span><span class="portal-card-title">术语与名词</span><span class="portal-card-desc">专业名词、用药安全、就诊工具、费用与支持资源</span><span class="portal-card-meta">87 篇词条 →</span></a>
+<a href="./相关书籍/" class="internal portal-card"><span class="portal-card-tag">延伸阅读</span><span class="portal-card-title">相关书籍</span><span class="portal-card-desc">ima 书库「走向治愈」收录书籍：淋巴瘤、癌症、免疫、抗炎饮食等 50 余本书的介绍与在线阅读入口</span><span class="portal-card-meta">51 本书目 →</span></a>
 </div>
 
-目录篇数以各分类索引为准，包含标记为“待补充”的词条。需要了解本库的由来和维护方式，请看[[关于本库]]。
+全库共 **386** 篇词条（另有「相关书籍」收录 51 本书目），目录篇数以各分类索引为准，包含标记为“待补充”的词条。需要了解本库的由来和维护方式，请看[[关于本库]]。
 
 ## 使用与维护
 

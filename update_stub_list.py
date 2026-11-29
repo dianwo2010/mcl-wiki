@@ -13,7 +13,7 @@ TARGET = os.path.join(VAULT, "待补充词条.md")
 
 # 目录显示顺序（未列出的目录排在后面，按名称排序）
 FOLDER_ORDER = [
-    "认识套淋", "诊断与分型", "检查与报告", "治疗认知", "药物认知",
+    "认识套淋", "诊断与分型", "检查与报告", "治疗认知", "指南与方案", "药物认知",
     "生活与照护", "常见问题", "术语与名词", "相关书籍",
 ]
 
@@ -61,7 +61,7 @@ def get_title(text, fallback):
 def collect():
     groups = {}
     for root, dirs, files in os.walk(VAULT):
-        dirs[:] = [d for d in dirs if d not in (".obsidian", ".workbuddy", ".git", "quartz")]
+        dirs[:] = [d for d in dirs if d not in (".obsidian", ".workbuddy", ".git", "quartz", "site")]
         for fn in files:
             if not fn.endswith(".md") or fn == "待补充词条.md":
                 continue
